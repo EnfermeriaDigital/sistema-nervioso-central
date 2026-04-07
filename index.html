@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="slides-format" content="viewport">
+    <title>Estructuras del Encéfalo</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <style type="text/tailwindcss">
+        @theme {
+            --color-bg: #f0f7ff;
+            --color-bg-deep: #e2effe;
+            --color-surface: #ffffff;
+            --color-text: #0f2d5e;
+            --color-text-secondary: #2b4e82;
+            --color-text-muted: #5a7aab;
+            --color-accent-1: #1d5bbf;
+            --color-accent-2: #3a9fd6;
+            --color-accent-3: #e55b3a;
+            --color-glass-bg: rgba(255,255,255,0.85);
+            --color-glass-border: rgba(0,0,0,0.07);
+            --color-vignette: rgba(0,0,0,0.05);
+            --font-display: 'DM Serif Display', serif;
+            --font-body: 'Inter', sans-serif;
+        }
+    </style>
+
+    <style>
+        :root { --color-bg: #f0f7ff; --color-text: #0f2d5e; --glow-color-rgb: 29,91,191; }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { background: var(--color-bg); margin: 0; }
+        body { font-family: var(--font-body); color: var(--color-text); overflow: hidden; height: 100vh; width: 100vw; }
+        .deck { width: 100vw; height: 100vh; position: relative; }
+        .slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--color-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transform: scale(0.95); transition: opacity 0.7s ease, transform 0.7s ease; pointer-events: none; overflow: hidden; }
+        .slide.active { opacity: 1; transform: scale(1); pointer-events: all; }
+        .slide > .content { position: relative; z-index: 2; width: 100%; max-width: 1100px; padding: clamp(1.5rem, 4vw, 4rem); }
+        .nav-controls { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; z-index: 100; background: rgba(255,255,255,0.85); backdrop-filter: blur(10px); padding: 10px 24px; border-radius: 40px; border: 1px solid rgba(0,0,0,0.08); }
+        .nav-btn { width: 40px; height: 40px; border: none; background: rgba(29,91,191,0.08); color: var(--color-accent-1); border-radius: 50%; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.3s; }
+        .nav-btn:hover { background: rgba(29,91,191,0.18); }
+        .slide-dots { display: flex; gap: 8px; }
+        .slide-dots .dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(29,91,191,0.2); cursor: pointer; transition: background 0.3s, transform 0.3s; }
+        .slide-dots .dot.active { background: var(--color-accent-1); transform: scale(1.3); }
+        .slide-counter { font-size: 0.8rem; color: var(--color-text-muted); min-width: 40px; text-align: center; }
+        .reveal { opacity: 0; transform: translateY(20px); }
+
+        @keyframes float-slow {
+            0% { transform: translate(0,0) scale(1); }
+            25% { transform: translate(60px,-50px) scale(1.12); }
+            50% { transform: translate(-40px,40px) scale(0.9); }
+            75% { transform: translate(50px,20px) scale(1.08); }
+            100% { transform: translate(0,0) scale(1); }
+        }
+        @keyframes float-drift {
+            0% { transform: translate(0,0) scale(1) rotate(0deg); }
+            33% { transform: translate(-50px,-60px) scale(1.15) rotate(3deg); }
+            66% { transform: translate(40px,30px) scale(0.88) rotate(-2deg); }
+            100% { transform: translate(0,0) scale(1) rotate(0deg); }
+        }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+        .gradient-mesh { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+        .blob { position: absolute; border-radius: 50%; filter: blur(80px); animation: float-slow 10s ease-in-out infinite; }
+        .blob:nth-child(2) { animation: float-drift 14s ease-in-out infinite; }
+        .blob:nth-child(3) { animation: float-slow 18s ease-in-out infinite reverse; }
+
+        .slide::after {
+            content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+            background: radial-gradient(ellipse at center, transparent 55%, var(--color-vignette) 100%);
+        }
+
+        .card { background: var(--color-glass-bg); border: 1px solid var(--color-glass-border); border-radius: 16px; padding: 1.5rem; box-shadow: 0 4px 20px rgba(29,91,191,0.08); transition: transform 0.3s, box-shadow 0.3s; }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(29,91,191,0.14); }
+        .card-accent-blue { border-left: 4px solid var(--color-accent-1); }
+        .card-accent-orange { border-left: 4px solid var(--color-accent-3); }
+        .card-accent-teal { border-left: 4px solid var(--color-accent-2); }
+
+        .badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+        .badge-blue { background: rgba(29,91,191,0.1); color: var(--color-accent-1); }
+        .badge-orange { background: rgba(229,91,58,0.1); color: var(--color-accent-3); }
+        .badge-teal { background: rgba(58,159,214,0.1); color: var(--color-accent-2); }
+
+        .section-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 0.5rem; }
+        .gradient-text { background: linear-gradient(135deg, var(--color-accent-1), var(--color-accent-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .split-img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; box-shadow: 0 8px 30px rgba(29,91,191,0.15); }
+
+        /* particle canvas */
+        .particle-canvas { position: absolute; inset: 0; z-index: 1; }
+
+        /* deco shape */
+        .deco-shape { position: absolute; pointer-events: none; opacity: 0.07; z-index: 0; }
+    </style>
+</head>
+<body>
+
+<div class="mouse-spotlight" style="position:fixed;inset:0;z-index:99;pointer-events:none;"></div>
+
+<div class="deck">
+
+    <!-- SLIDE 1: PORTADA -->
+    <div class="slide slide-1 active" data-slide="1">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:500px;height:500px;top:-120px;right:-100px;background:var(--color-accent-1);opacity:0.12;"></div>
+            <div class="blob" style="width:350px;height:350px;bottom:-80px;left:-80px;background:var(--color-accent-2);opacity:0.10;"></div>
+            <div class="blob" style="width:220px;height:220px;top:40%;left:10%;background:var(--color-accent-3);opacity:0.08;"></div>
+        </div>
+        <canvas class="particle-canvas"></canvas>
+        <div class="content text-center" style="display:flex;flex-direction:column;align-items:center;">
+            <div style="font-size:90px;margin-bottom:1rem;animation:float 3s ease-in-out infinite;">🧠</div>
+            <div class="section-label reveal">Neuroanatomía Básica</div>
+            <h1 class="reveal" style="font-family:var(--font-display);font-size:clamp(2.5rem,6vw,4.5rem);font-weight:400;line-height:1.1;margin:0.4rem 0 1rem;background:linear-gradient(135deg,var(--color-accent-1),var(--color-accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+                Estructuras del Encéfalo
+            </h1>
+            <p class="reveal" style="font-size:clamp(0.9rem,1.4vw,1.2rem);color:var(--color-text-muted);letter-spacing:4px;text-transform:uppercase;font-weight:300;">
+                Cerebro · Cerebelo · Bulbo Raquídeo · Cuerpo Calloso
+            </p>
+        </div>
+    </div>
+
+    <!-- SLIDE 2: INTRODUCCIÓN AL ENCÉFALO -->
+    <div class="slide slide-2" data-slide="2">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:380px;height:380px;top:-80px;right:-60px;background:var(--color-accent-1);opacity:0.08;"></div>
+            <div class="blob" style="width:250px;height:250px;bottom:-60px;left:-40px;background:var(--color-accent-2);opacity:0.06;"></div>
+        </div>
+        <div class="content">
+            <div class="section-label reveal">Introducción</div>
+            <h2 class="reveal" style="font-family:var(--font-display);font-size:clamp(1.8rem,4vw,3rem);margin-bottom:1.5rem;color:var(--color-text);">
+                ¿Qué es el <span style="color: #0f2d5e; font-weight: 800;">Encéfalo</span>?
+            </h2>
+            <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:2rem;align-items:center;">
+                <div>
+                    <p class="reveal" style="font-size:1.05rem;line-height:1.7;color:var(--color-text-secondary);margin-bottom:1rem;">
+                        El <strong>encéfalo</strong> es la parte del sistema nervioso central contenida en la cavidad craneal. Es el centro de control de todas las funciones voluntarias e involuntarias del cuerpo humano.
+                    </p>
+                    <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                        <div class="card card-accent-blue reveal" style="padding:1rem 1.25rem;">
+                            <span style="font-weight:600;color:var(--color-accent-1);">🧠 Peso promedio:</span>
+                            <span style="color:var(--color-text-secondary);"> ~1.400 gramos en adultos</span>
+                        </div>
+                        <div class="card card-accent-teal reveal" style="padding:1rem 1.25rem;">
+                            <span style="font-weight:600;color:var(--color-accent-2);">⚡ Neuronas:</span>
+                            <span style="color:var(--color-text-secondary);"> ~86.000 millones de células nerviosas</span>
+                        </div>
+                        <div class="card card-accent-orange reveal" style="padding:1rem 1.25rem;">
+                            <span style="font-weight:600;color:var(--color-accent-3);">🔌 Sinapsis:</span>
+                            <span style="color:var(--color-text-secondary);"> ~100 billones de conexiones sinápticas</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="reveal">
+                    <img src="https://pplx-res.cloudinary.com/image/upload/pplx_search_images/5c160a5840d6724399eeb24fb5cfc764f1541fd4.jpg" alt="Diagrama del encéfalo humano" class="split-img">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE 3: MAPA DE ESTRUCTURAS -->
+    <div class="slide slide-3" data-slide="3">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:400px;height:400px;top:-60px;left:-80px;background:var(--color-accent-2);opacity:0.09;"></div>
+            <div class="blob" style="width:280px;height:280px;bottom:-70px;right:-50px;background:var(--color-accent-1);opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <div class="section-label reveal">Visión General</div>
+            <h2 class="reveal" style="font-family:var(--font-display);font-size:clamp(1.8rem,4vw,2.8rem);margin-bottom:1.5rem;color:var(--color-text);">
+                4 Estructuras Clave
+            </h2>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;">
+                <div class="card reveal" style="text-align:center;border-top:4px solid var(--color-accent-1);">
+                    <div style="font-size:2.5rem;margin-bottom:0.5rem;">🧠</div>
+                    <h3 style="font-family:var(--font-display);font-size:1.15rem;margin:0 0 0.4rem;color:var(--color-accent-1);">Cerebro</h3>
+                    <p style="font-size:0.8rem;color:var(--color-text-muted);margin:0;">Funciones superiores: pensamiento, memoria, lenguaje</p>
+                </div>
+                <div class="card reveal" style="text-align:center;border-top:4px solid var(--color-accent-2);">
+                    <div style="font-size:2.5rem;margin-bottom:0.5rem;">🎯</div>
+                    <h3 style="font-family:var(--font-display);font-size:1.15rem;margin:0 0 0.4rem;color:var(--color-accent-2);">Cerebelo</h3>
+                    <p style="font-size:0.8rem;color:var(--color-text-muted);margin:0;">Coordinación motora y equilibrio</p>
+                </div>
+                <div class="card reveal" style="text-align:center;border-top:4px solid var(--color-accent-3);">
+                    <div style="font-size:2.5rem;margin-bottom:0.5rem;">❤️</div>
+                    <h3 style="font-family:var(--font-display);font-size:1.15rem;margin:0 0 0.4rem;color:var(--color-accent-3);">Bulbo Raquídeo</h3>
+                    <p style="font-size:0.8rem;color:var(--color-text-muted);margin:0;">Centro vital: respiración y latido cardíaco</p>
+                </div>
+                <div class="card reveal" style="text-align:center;border-top:4px solid #8B5CF6;">
+                    <div style="font-size:2.5rem;margin-bottom:0.5rem;">🔗</div>
+                    <h3 style="font-family:var(--font-display);font-size:1.15rem;margin:0 0 0.4rem;color:#8B5CF6;">Cuerpo Calloso</h3>
+                    <p style="font-size:0.8rem;color:var(--color-text-muted);margin:0;">Puente de comunicación entre hemisferios</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE 4: CEREBRO -->
+    <div class="slide slide-4" data-slide="4">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:420px;height:420px;top:-90px;right:-80px;background:var(--color-accent-1);opacity:0.09;"></div>
+            <div class="blob" style="width:260px;height:260px;bottom:-60px;left:-40px;background:var(--color-accent-2);opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <div class="section-label reveal" style="color:var(--color-accent-1);">Estructura 1 / 4</div>
+            <h2 class="reveal" style="font-family:var(--font-display);font-size:clamp(2rem,4.5vw,3.2rem);margin-bottom:0.25rem;color:var(--color-text);">
+                🧠 El <span style="color: #0f2d5e; font-weight: 800;">Cerebro</span>
+            </h2>
+            <p class="reveal" style="color:var(--color-text-muted);font-size:0.9rem;margin-bottom:1.25rem;">Mayor estructura del encéfalo · Dividido en 2 hemisferios</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+                <div>
+                    <div class="card card-accent-blue reveal" style="margin-bottom:1rem;">
+                        <h4 style="margin:0 0 0.5rem;color:var(--color-accent-1);font-size:0.95rem;">🏗️ Estructura</h4>
+                        <ul style="margin:0;padding-left:1.2rem;font-size:0.88rem;color:var(--color-text-secondary);line-height:1.7;">
+                            <li>Hemisferio <strong>izquierdo</strong>: lenguaje, lógica, números</li>
+                            <li>Hemisferio <strong>derecho</strong>: creatividad, espacio, emociones</li>
+                            <li>4 lóbulos: frontal, parietal, temporal, occipital</li>
+                            <li>Corteza cerebral de ~3 mm de espesor</li>
+                        </ul>
+                    </div>
+                    <div class="card card-accent-blue reveal">
+                        <h4 style="margin:0 0 0.5rem;color:var(--color-accent-1);font-size:0.95rem;">⚡ Funciones principales</h4>
+                        <ul style="margin:0;padding-left:1.2rem;font-size:0.88rem;color:var(--color-text-secondary);line-height:1.7;">
+                            <li>Pensamiento consciente y razonamiento</li>
+                            <li>Memoria a corto y largo plazo</li>
+                            <li>Lenguaje (hablar, leer, escribir)</li>
+                            <li>Movimientos voluntarios</li>
+                            <li>Procesamiento sensorial</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="reveal" style="display:flex;align-items:center;">
+                    <img src="https://pplx-res.cloudinary.com/image/upload/pplx_search_images/eab81848a26778991447a7bef5e638a5f82d7c38.jpg" alt="Partes del cerebro humano" class="split-img">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE 5: LÓBULOS DEL CEREBRO -->
+    <div class="slide slide-5" data-slide="5">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:350px;height:350px;bottom:-70px;right:-60px;background:var(--color-accent-1);opacity:0.08;"></div>
+            <div class="blob" style="width:300px;height:300px;top:-50px;left:-50px;background:var(--color-accent-3);opacity:0.06;"></div>
+        </div>
+        <div class="content">
+            <div class="section-label reveal" style="color:var(--color-accent-1);">Cerebro en detalle</div>
+            <h2 class="reveal" style="font-family:var(--font-display);font-size:clamp(1.8rem,3.5vw,2.6rem);margin-bottom:1.25rem;color:var(--color-text);">
+                Los 4 Lóbulos Cerebrales
+            </h2>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;">
+                <div class="card reveal" style="border-left:4px solid #E74C3C;">
+                    <h3 style="font-size:1rem;margin:0 0 0.4rem;color:#E74C3C;">🔴 Lóbulo Frontal</h3>
+                    <p style="font-size:0.85rem;color:var(--color-text-secondary);margin:0;line-height:1.6;">
+                        Razonamiento, planificación, toma de decisiones, personalidad, control de impulsos y movimientos voluntarios (área motora primaria).
+                    </p>
+                </div>
+                <div class="card reveal" style="border-left:4px solid #F39C12;">
+                    <h3 style="font-size:1rem;margin:0 0 0.4rem;color:#F39C12;">🟡 Lóbulo Parietal</h3>
+                    <p style="font-size:0.85rem;color:var(--color-text-secondary);margin:0;line-height:1.6;">
+                        Procesamiento sensorial (tacto, dolor, temperatura), percepción espacial y orientación del cuerpo en el entorno.
+                    </p>
+                </div>
+                <div class="card reveal" style="border-left:4px solid #27AE60;">
+                    <h3 style="font-size:1rem;margin:0 0 0.4rem;color:#27AE60;">🟢 Lóbulo Temporal</h3>
+                    <p style="font-size:0.85rem;color:var(--color-text-secondary);margin:0;line-height:1.6;">
+                        Procesamiento auditivo, comprensión del lenguaje (área de Wernicke), memoria y reconocimiento de rostros y objetos.
+                    </p>
+                </div>
+                <div class="card reveal" style="border-left:4px solid var(--color-accent-2);">
+                    <h3 style="font-size:1rem;margin:0 0 0.4rem;color:var(--color-accent-2);">🔵 Lóbulo Occipital</h3>
+                    <p style="font-size:0.85rem;color:var(--color-text-secondary);margin:0;line-height:1.6;">
+                        Procesamiento visual: interpretación de colores, formas, movimiento y reconocimiento de lo que vemos.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE 6: CEREBELO -->
+    <div class="slide slide-6" data-slide="6">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:420px;height:420px;top:-100px;left:-80px;background:var(--color-accent-2);opacity:0.10;"></div>
+            <div class="blob" style="width:280px;height:280px;bottom:-60px;right:-50px;background:var(--color-accent-1);opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <div class="section-label reveal" style="color:var(--color-accent-2);">Estructura 2 / 4</div>
+            <h2 class="reveal" style="font-family:var(--font-display);font-size:clamp(2rem,4.5vw,3.2rem);margin-bottom:0.25rem;color:var(--color-text);">
+                🎯 El <span style="color: #0f2d5e; font-weight: 800;">Cerebelo</span>
+            </h2>
+            <p class="reveal" style="color:var(--color-text-muted);font-size:0.9rem;margin-bottom:1.25rem;">Localizado detrás del tronco encefálico · 10% del volumen total · 50% de las neuronas</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:center;">
+                <div class="reveal">
+                    <img src="https://pplx-res.cloudinary.com/image/upload/pplx_search_images/2df437c337dd4fc4f2268fac6e7465f89b377f4e.jpg" alt="Cerebelo anatómica 3D" class="split-img">
+                </div>
+                <div>
+                    <div class="card card-accent-teal reveal" style="margin-bottom:1rem;">
+                        <h4 style="margin:0 0 0.5rem;color:var(--color-accent-2);font-size:0.95rem;">🏗️ Estructura</h4>
+                        <ul style="margin:0;padding-left:1.2rem;font-size:0.88rem;color:var(--color-text-secondary);line-height:1.7;">
+                            <li>2 hemisferios cerebelosos</li>
+                            <li>Vermis: zona central que los une</li>
+                            <li>3 lóbulos: anterior, posterior, floculonodular</li>
+                            <li>Recibe información de músculos y oídos</li>
+                        </ul>
+                    </div>
+                    <div class="card card-accent-teal reveal">
+                        <h4 style="margin:0 0 0.5rem;color:var(--color-accent-2);font-size:0.95rem;">⚡ Funciones principales</h4>
+                        <ul style="margin:0;padding-left:1.2rem;font-size:0.88rem;color:var(--color-text-secondary);line-height:1.7;">
+                            <li>Coordinación y precisión motora</li>
+                            <li>Equilibrio y postura corporal</li>
+                            <li>Regulación del tono muscular</li>
+                            <li>Aprendizaje motor (practicar = mejorar)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE 7: BULBO RAQUÍDEO -->
+    <div class="slide slide-7" data-slide="7">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:380px;height:380px;top:-70px;right:-70px;background:var(--color-accent-3);opacity:0.10;"></div>
+            <div class="blob" style="width:280px;height:280px;bottom:-80px;left:-50px;background:var(--color-accent-1);opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <div class="section-label reveal" style="color:var(--color-accent-3);">Estructura 3 / 4</div>
+            <h2 class="reveal" style="font-family:var(--font-display);font-size:clamp(2rem,4.5vw,3.2rem);margin-bottom:0.25rem;color:var(--color-text);">
+                ❤️ El <span style="color: #0f2d5e; font-weight: 800;">Bulbo Raquídeo</span>
+            </h2>
+            <p class="reveal" style="color:var(--color-text-muted);font-size:0.9rem;margin-bottom:1.25rem;">Parte inferior del tronco encefálico · Une el encéfalo con la médula espinal · Centro de vida</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:center;">
+                <div>
+                    <div class="card card-accent-orange reveal" style="margin-bottom:1rem;">
+                        <h4 style="margin:0 0 0.5rem;color:var(--color-accent-3);font-size:0.95rem;">🏗️ Estructura y ubicación</h4>
+                        <ul style="margin:0;padding-left:1.2rem;font-size:0.88rem;color:var(--color-text-secondary);line-height:1.7;">
+                            <li>Forma parte del tronco encefálico</li>
+                            <li>Conecta: por arriba con el puente (protuberancia); por abajo con la médula espinal</li>
+                            <li>Longitud aprox. 3 cm en adultos</li>
+                        </ul>
+                    </div>
+                    <div class="card card-accent-orange reveal">
+                        <h4 style="margin:0 0 0.5rem;color:var(--color-accent-3);font-size:0.95rem;">⚡ Funciones vitales</h4>
+                        <ul style="margin:0;padding-left:1.2rem;font-size:0.88rem;color:var(--color-text-secondary);line-height:1.7;">
+                            <li><strong>Respiración</strong>: ritmo y profundidad</li>
+                            <li><strong>Frecuencia cardíaca</strong>: controla el latido</li>
+                            <li><strong>Presión arterial</strong>: regulación vasomotora</li>
+                            <li>Reflejos: tos, estornudo, vómito, deglución</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="reveal" style="display:flex;align-items:center;">
+                    <img src="https://pplx-res.cloudinary.com/image/upload/pplx_search_images/8a52434563841670b7cb04f87b0cdf8bc319500c.jpg" alt="Bulbo raquídeo y tronco encefálico" class="split-img">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE 8: BULBO - DATO CLAVE -->
+    <div class="slide slide-8" data-slide="8">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:500px;height:500px;top:-150px;left:50%;transform:translateX(-50%);background:var(--color-accent-3);opacity:0.08;"></div>
+            <div class="blob" style="width:300px;height:300px;bottom:-80px;right:-60px;background:var(--color-accent-1);opacity:0.07;"></div>
+        </div>
+        <canvas class="particle-canvas-ambient"></canvas>
+        <div class="content" style="text-align:center;">
+            <div style="font-size:70px;margin-bottom:0.5rem;animation:float 3.5s ease-in-out infinite;">⚠️</div>
+            <div class="section-label reveal" style="color:var(--color-accent-3);text-align:center;">Dato Clínico Clave</div>
+            <h2 class="reveal" style="font-family:var(--font-display);font-size:clamp(1.8rem,4vw,3rem);color:var(--color-text);max-width:700px;margin:0.5rem auto 1.5rem;">
+                Una lesión grave en el bulbo raquídeo puede ser <span style="color:var(--color-accent-3);">incompatible con la vida</span>
+            </h2>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;max-width:800px;margin:0 auto;">
+                <div class="card reveal" style="border-top:3px solid var(--color-accent-3);">
+                    <div style="font-size:2rem;margin-bottom:0.4rem;">🫁</div>
+                    <p style="font-size:0.85rem;color:var(--color-text-secondary);margin:0;">Controla cada ciclo respiratorio mientras dormimos</p>
+                </div>
+                <div class="card reveal" style="border-top:3px solid var(--color-accent-3);">
+                    <div style="font-size:2rem;margin-bottom:0.4rem;">💓</div>
+                    <p style="font-size:0.85rem;color:var(--color-text-secondary);margin:0;">Regula el ritmo cardíaco sin que lo pensemos conscientemente</p>
+                </div>
+                <div class="card reveal" style="border-top:3px solid var(--color-accent-3);">
+                    <div style="font-size:2rem;margin-bottom:0.4rem;">🩺</div>
+                    <p style="font-size:0.85rem;color:var(--color-text-secondary);margin:0;">Es el último centro que cesa en la muerte encefálica</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE 9: CUERPO CALLOSO -->
+    <div class="slide slide-9" data-slide="9">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:400px;height:400px;top:-80px;left:-60px;background:#8B5CF6;opacity:0.09;"></div>
+            <div class="blob" style="width:300px;height:300px;bottom:-60px;right:-50px;background:var(--color-accent-2);opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <div class="section-label reveal" style="color:#8B5CF6;">Estructura 4 / 4</div>
+            <h2 class="reveal" style="font-family:var(--font-display);font-size:clamp(2rem,4.5vw,3.2rem);margin-bottom:0.25rem;color:var(--color-text);">
+                🔗 El <span style="color: #0f2d5e; font-weight: 800;">Cuerpo Calloso</span>
+            </h2>
+            <p class="reveal" style="color:var(--color-text-muted);font-size:0.9rem;margin-bottom:1.25rem;">Mayor estructura de sustancia blanca · ~200 millones de fibras nerviosas · Puente interhemisférico</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:center;">
+                <div>
+                    <div class="card reveal" style="border-left:4px solid #8B5CF6;margin-bottom:1rem;">
+                        <h4 style="margin:0 0 0.5rem;color:#8B5CF6;font-size:0.95rem;">🏗️ Estructura</h4>
+                        <ul style="margin:0;padding-left:1.2rem;font-size:0.88rem;color:var(--color-text-secondary);line-height:1.7;">
+                            <li>Banda de sustancia blanca en el centro del encéfalo</li>
+                            <li>4 partes: rodilla, cuerpo, istmo y esplenio</li>
+                            <li>Conecta regiones equivalentes de ambos hemisferios</li>
+                        </ul>
+                    </div>
+                    <div class="card reveal" style="border-left:4px solid #8B5CF6;">
+                        <h4 style="margin:0 0 0.5rem;color:#8B5CF6;font-size:0.95rem;">⚡ Funciones</h4>
+                        <ul style="margin:0;padding-left:1.2rem;font-size:0.88rem;color:var(--color-text-secondary);line-height:1.7;">
+                            <li>Transmite información entre hemisferios en tiempo real</li>
+                            <li>Integra funciones sensoriales, motoras y cognitivas</li>
+                            <li>Permite que el cerebro actúe como una sola unidad</li>
+                            <li>Clave en coordinación bimanual y lenguaje</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="reveal" style="display:flex;align-items:center;">
+                    <img src="https://pplx-res.cloudinary.com/image/upload/pplx_search_images/29ec10e17ccc7b5f06aa5080aeb328342f0e8050.jpg" alt="Cuerpo calloso conectando hemisferios" class="split-img">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE 10: CUADRO COMPARATIVO -->
+    <div class="slide slide-10" data-slide="10">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:380px;height:380px;top:-80px;right:-60px;background:var(--color-accent-1);opacity:0.08;"></div>
+            <div class="blob" style="width:280px;height:280px;bottom:-60px;left:-50px;background:var(--color-accent-2);opacity:0.06;"></div>
+        </div>
+        <div class="content">
+            <div class="section-label reveal">Resumen comparativo</div>
+            <h2 class="reveal" style="font-family:var(--font-display);font-size:clamp(1.8rem,3.5vw,2.8rem);margin-bottom:1.25rem;color:var(--color-text);">
+                Las 4 Estructuras de un Vistazo
+            </h2>
+            <div class="reveal" style="overflow:hidden;border-radius:12px;border:1px solid var(--color-glass-border);box-shadow:0 4px 20px rgba(29,91,191,0.08);">
+                <table style="width:100%;border-collapse:collapse;font-size:0.875rem;">
+                    <thead>
+                        <tr style="background:rgba(29,91,191,0.15);color:#0f2d5e;font-weight:800;">
+                            <th style="padding:0.8rem 1rem;text-align:left;font-weight:600;">Estructura</th>
+                            <th style="padding:0.8rem 1rem;text-align:left;font-weight:600;">Localización</th>
+                            <th style="padding:0.8rem 1rem;text-align:left;font-weight:600;">Función clave</th>
+                            <th style="padding:0.8rem 1rem;text-align:left;font-weight:600;">¿Qué pasa si falla?</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="background:white;">
+                            <td style="padding:0.8rem 1rem;font-weight:600;color:var(--color-accent-1);">🧠 Cerebro</td>
+                            <td style="padding:0.8rem 1rem;color:var(--color-text-secondary);">Parte superior del encéfalo</td>
+                            <td style="padding:0.8rem 1rem;color:var(--color-text-secondary);">Pensar, recordar, hablar, mover voluntariamente</td>
+                            <td style="padding:0.8rem 1rem;color:var(--color-text-secondary);">Pérdida de funciones cognitivas y motoras</td>
+                        </tr>
+                        <tr style="background:rgba(29,91,191,0.03);">
+                            <td style="padding:0.8rem 1rem;font-weight:600;color:var(--color-accent-2);">🎯 Cerebelo</td>
+                            <td style="padding:0.8rem 1rem;color:var(--color-text-secondary);">Detrás del tronco encefálico</td>
+                            <td style="padding:0.8rem 1rem;color:var(--color-text-secondary);">Coordinar movimientos y equilibrio</td>
+                            <td style="padding:0.8rem 1rem;color:var(--color-text-secondary);">Ataxia: movimientos torpes, pérdida de equilibrio</td>
+                        </tr>
+                        <tr style="background:white;">
+                            <td style="padding:0.8rem 1rem;font-weight:600;color:var(--color-accent-3);">❤️ Bulbo Raquídeo</td>
+                            <td style="padding:0.8rem 1rem;color:var(--color-text-secondary);">Base del tronco encefálico</td>
+                            <td style="padding:0.8rem 1rem;color:var(--color-text-secondary);">Respiración, latido, presión arterial</td>
+                            <td style="padding:0.8rem 1rem;color:var(--color-text-secondary);">Paro cardiorrespiratorio (potencialmente fatal)</td>
+                        </tr>
+                        <tr style="background:rgba(29,91,191,0.03);">
+                            <td style="padding:0.8rem 1rem;font-weight:600;color:#8B5CF6;">🔗 Cuerpo Calloso</td>
+                            <td style="padding:0.8rem 1rem;color:var(--color-text-secondary);">Centro del encéfalo, entre hemisferios</td>
+                            <td style="padding:0.8rem 1rem;color:var(--color-text-secondary);">Comunicar e integrar hemisferios</td>
+                            <td style="padding:0.8rem 1rem;color:var(--color-text-secondary);">Síndrome de cerebro dividido, desconexión</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE 11: ANALOGÍA PARA LA CLASE -->
+    <div class="slide slide-11" data-slide="11">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:400px;height:400px;top:-90px;left:-60px;background:var(--color-accent-2);opacity:0.09;"></div>
+            <div class="blob" style="width:260px;height:260px;bottom:-50px;right:-40px;background:#8B5CF6;opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <div class="section-label reveal">Analogía para recordar</div>
+            <h2 class="reveal" style="font-family:var(--font-display);font-size:clamp(1.8rem,3.5vw,2.6rem);margin-bottom:1.25rem;color:var(--color-text);">
+                ¿Cómo recordarlo fácilmente? 🏢
+            </h2>
+            <p class="reveal" style="color:var(--color-text-secondary);font-size:1rem;margin-bottom:1.25rem;line-height:1.6;">
+                Imaginen el encéfalo como un <strong>edificio inteligente</strong> de control:
+            </p>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;">
+                <div class="card reveal" style="border-left:4px solid var(--color-accent-1);">
+                    <div style="font-size:1.8rem;margin-bottom:0.4rem;">🏛️</div>
+                    <h4 style="margin:0 0 0.4rem;color:var(--color-accent-1);font-size:0.95rem;">Cerebro = Piso ejecutivo</h4>
+                    <p style="font-size:0.85rem;color:var(--color-text-secondary);margin:0;">Donde se toman las decisiones importantes, se planifica, se recuerda y se comunica.</p>
+                </div>
+                <div class="card reveal" style="border-left:4px solid var(--color-accent-2);">
+                    <div style="font-size:1.8rem;margin-bottom:0.4rem;">🤸</div>
+                    <h4 style="margin:0 0 0.4rem;color:var(--color-accent-2);font-size:0.95rem;">Cerebelo = Gimnasio</h4>
+                    <p style="font-size:0.85rem;color:var(--color-text-secondary);margin:0;">Entrena y afina los movimientos para que sean precisos, fluidos y coordinados.</p>
+                </div>
+                <div class="card reveal" style="border-left:4px solid var(--color-accent-3);">
+                    <div style="font-size:1.8rem;margin-bottom:0.4rem;">🏭</div>
+                    <h4 style="margin:0 0 0.4rem;color:var(--color-accent-3);font-size:0.95rem;">Bulbo Raquídeo = Sala de máquinas</h4>
+                    <p style="font-size:0.85rem;color:var(--color-text-secondary);margin:0;">Mantiene los sistemas vitales funcionando las 24 horas, sin importar si estamos dormidos.</p>
+                </div>
+                <div class="card reveal" style="border-left:4px solid #8B5CF6;">
+                    <div style="font-size:1.8rem;margin-bottom:0.4rem;">🛜</div>
+                    <h4 style="margin:0 0 0.4rem;color:#8B5CF6;font-size:0.95rem;">Cuerpo Calloso = Red de internet</h4>
+                    <p style="font-size:0.85rem;color:var(--color-text-secondary);margin:0;">Conecta en tiempo real los dos lados del edificio para que trabajen como uno solo.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE 12: CIERRE -->
+    <div class="slide slide-12" data-slide="12">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:500px;height:500px;top:-130px;right:-100px;background:var(--color-accent-1);opacity:0.12;"></div>
+            <div class="blob" style="width:350px;height:350px;bottom:-100px;left:-80px;background:var(--color-accent-2);opacity:0.10;"></div>
+            <div class="blob" style="width:200px;height:200px;top:40%;left:15%;background:#8B5CF6;opacity:0.08;"></div>
+        </div>
+        <canvas class="particle-canvas"></canvas>
+        <div class="content" style="text-align:center;display:flex;flex-direction:column;align-items:center;">
+            <div style="font-size:80px;margin-bottom:0.8rem;animation:float 3s ease-in-out infinite;">🎓</div>
+            <div class="section-label reveal" style="text-align:center;">Fin de la lección</div>
+            <h2 class="reveal" style="font-family:var(--font-display);font-size:clamp(2rem,5vw,4rem);background:linear-gradient(135deg,var(--color-accent-1),var(--color-accent-2),#8B5CF6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:0.5rem 0 1.5rem;">
+                ¡El cerebro es tu superpoder!
+            </h2>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;max-width:800px;">
+                <div class="card reveal" style="text-align:center;padding:1rem;">
+                    <div style="font-size:1.6rem;">🧠</div>
+                    <p style="font-size:0.8rem;font-weight:600;color:var(--color-accent-1);margin:0.3rem 0 0;">Cerebro</p>
+                </div>
+                <div class="card reveal" style="text-align:center;padding:1rem;">
+                    <div style="font-size:1.6rem;">🎯</div>
+                    <p style="font-size:0.8rem;font-weight:600;color:var(--color-accent-2);margin:0.3rem 0 0;">Cerebelo</p>
+                </div>
+                <div class="card reveal" style="text-align:center;padding:1rem;">
+                    <div style="font-size:1.6rem;">❤️</div>
+                    <p style="font-size:0.8rem;font-weight:600;color:var(--color-accent-3);margin:0.3rem 0 0;">Bulbo Raquídeo</p>
+                </div>
+                <div class="card reveal" style="text-align:center;padding:1rem;">
+                    <div style="font-size:1.6rem;">🔗</div>
+                    <p style="font-size:0.8rem;font-weight:600;color:#8B5CF6;margin:0.3rem 0 0;">Cuerpo Calloso</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- NAVIGATION -->
+<div class="nav-controls">
+    <button class="nav-btn" onclick="changeSlide(-1)">&#8249;</button>
+    <div class="slide-dots" id="dots"></div>
+    <button class="nav-btn" onclick="changeSlide(1)">&#8250;</button>
+    <span class="slide-counter" id="counter">1 / 12</span>
+</div>
+
+<script>
+    let current = 1;
+    const total = document.querySelectorAll('.slide').length;
+    const dotsContainer = document.getElementById('dots');
+    const counter = document.getElementById('counter');
+    for (let i = 1; i <= total; i++) { const dot = document.createElement('div'); dot.className = 'dot' + (i === 1 ? ' active' : ''); dot.onclick = () => goToSlide(i); dotsContainer.appendChild(dot); }
+    function goToSlide(n) {
+        const prev = document.querySelector('.slide.active');
+        const next = document.querySelector(`.slide[data-slide="${n}"]`);
+        if (prev) prev.classList.remove('active');
+        if (next) { next.classList.add('active'); animateSlide(next); }
+        current = n; updateNav();
+    }
+    function changeSlide(dir) { let next = current + dir; if (next < 1) next = total; if (next > total) next = 1; goToSlide(next); }
+    function updateNav() { document.querySelectorAll('.dot').forEach((d, i) => { d.classList.toggle('active', i + 1 === current); }); counter.textContent = current + ' / ' + total; }
+    document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); changeSlide(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); changeSlide(-1); } });
+    let touchStartX = 0;
+    document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+    document.addEventListener('touchend', (e) => { const diff = touchStartX - e.changedTouches[0].clientX; if (Math.abs(diff) > 50) changeSlide(diff > 0 ? 1 : -1); });
+
+    function animateSlide(slide) {
+        slide.querySelectorAll('.reveal').forEach((el, i) => {
+            el.style.transition = 'none'; el.style.opacity = '0'; el.style.transform = 'translateY(20px)';
+            el.offsetHeight;
+            const delay = i * 0.08;
+            el.style.transition = `opacity 0.35s ease ${delay}s, transform 0.35s ease ${delay}s`;
+            el.style.opacity = '1'; el.style.transform = 'translateY(0px)';
+        });
+        animateSlideEffects(slide);
+    }
+    function animateSlideEffects(slide) {
+        slide.querySelectorAll('[data-count]:not(.counted)').forEach(el => {
+            el.classList.add('counted');
+            const target = parseInt(el.dataset.count), suffix = el.dataset.suffix || '', prefix = el.dataset.prefix || '';
+            let cur = 0; const step = target / 40;
+            const timer = setInterval(() => { cur += step; if (cur >= target) { cur = target; clearInterval(timer); } el.textContent = prefix + Math.round(cur).toLocaleString() + suffix; }, 30);
+        });
+    }
+
+    document.addEventListener('mousemove', (e) => {
+        const spotlight = document.querySelector('.mouse-spotlight');
+        if (spotlight) spotlight.style.background = `radial-gradient(600px circle at ${e.clientX}px ${e.clientY}px, rgba(29,91,191,0.05), transparent 40%)`;
+    });
+
+    window.initParticles = function(canvas, options) {
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+        const interactive = options.interactive !== false;
+        const count = options.count || (interactive ? 45 : 15);
+        let mx = -1000, my = -1000;
+        const particles = Array.from({ length: count }, () => ({
+            x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+            vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+            size: Math.random() * 2 + 0.8, alpha: Math.random() * 0.25 + 0.08
+        }));
+        if (interactive) {
+            canvas.addEventListener('mousemove', (e) => { const rect = canvas.getBoundingClientRect(); mx = e.clientX - rect.left; my = e.clientY - rect.top; });
+            canvas.addEventListener('mouseleave', () => { mx = -1000; my = -1000; });
+        }
+        (function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                if (interactive) { const dx = p.x - mx, dy = p.y - my, dist = Math.sqrt(dx*dx+dy*dy); if (dist < 120) { const force = (120-dist)/120*2; p.vx += (dx/dist)*force*0.1; p.vy += (dy/dist)*force*0.1; } }
+                p.vx *= 0.98; p.vy *= 0.98; p.x += p.vx; p.y += p.vy;
+                if (p.x < 0) p.x = canvas.width; if (p.x > canvas.width) p.x = 0;
+                if (p.y < 0) p.y = canvas.height; if (p.y > canvas.height) p.y = 0;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+                ctx.fillStyle = `rgba(29,91,191,${p.alpha})`; ctx.fill();
+            });
+            requestAnimationFrame(animate);
+        })();
+    };
+    document.querySelectorAll('.particle-canvas').forEach(c => window.initParticles(c, { interactive: true, count: 45 }));
+    document.querySelectorAll('.particle-canvas-ambient').forEach(c => window.initParticles(c, { interactive: false, count: 15 }));
+    try { animateSlide(document.querySelector('.slide.active')); } catch(e) { console.warn(e); }
+</script>
+</body>
+</html>
